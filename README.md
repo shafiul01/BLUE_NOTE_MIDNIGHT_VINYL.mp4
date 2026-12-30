@@ -1,28 +1,26 @@
-# BLUE_NOTE_MIDNIGHT_VINYL.mp4
-
 """
 Instagram Reels Edition (9:16 — 1080x1920, 30 fps, 21 Seconds Seamless Loop)
 Midnight Blue Pure ASCII-Shader Vinyl Turntable
-- টেবিল থেকে বুকশেলফ, দেয়াল, পর্দা, টব, ডেক ও মগ পর্যন্ত পুরো দৃশ্যে ফাঁকাহীন ঘন 6x8 ASCII টেক্সচার
-- কালার: তোমার আসল নীল থিম (Midnight Navy / Royal Sapphire / Steel Blue / Arctic Cyan + Magenta accents)
-- কোনো ইংরেজি শব্দ নেই — শুধু ছোট ছোট সংখ্যা ও ASCII চিহ্ন
+- Dense, seamless 6x8 ASCII texture across the entire scene, from the table to the bookshelf, wall, curtains, planter, deck, and mug
+- Color palette: Midnight Navy / Royal Sapphire / Steel Blue / Arctic Cyan + Magenta accents
+- No English words in the artwork — only small numbers and ASCII symbols
 
-ইনস্টল:
+Installation:
   pip install pillow
-  pip install "imageio[ffmpeg]"     # সরাসরি Instagram-রেডি 1080x1920 MP4 বানানোর জন্য
+  pip install "imageio[ffmpeg]"     # To create an Instagram-ready 1080x1920 MP4 directly
 
-চালাও:
+Run:
   python vintage_vinyl_ascii_reels.py
 
-কীবোর্ড শর্টকাট:
-  V       = Full HD 1080x1920, 21s MP4 এক্সপোর্ট (Instagram Reels-এ সরাসরি আপলোডযোগ্য)
-  S       = Full HD 1080x1920 PNG কভার ইমেজ সেভ
-  G       = দ্রুত 540x960 GIF সেভ
-  C       = পুরো শুরু থেকে রি-প্লে
+Keyboard shortcuts:
+  V       = Full HD 1080x1920, Export 21s MP4 (ready to upload directly to Instagram Reels)
+  S       = Full HD 1080x1920 Save PNG cover image
+  G       = Save a quick 540x960 GIF
+  C       = Replay from the beginning
   Space   = Pause / Play
-  R       = ঘোরার দিক উল্টানো
-  + / -   = স্পিড বাড়ানো / কমানো
-  Q / Esc = বন্ধ করা
+  R       = Reverse rotation direction
+  + / -   = Increase / decrease speed
+  Q / Esc = Quit
 """
 import math
 import os
@@ -31,7 +29,7 @@ import time
 import tkinter as tk
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageTk
 
-# ---------------- সেটিংস (Exact 9:16 & 21 Seconds Reels) ----------------
+# ---------------- Settings (Exact 9:16 & 21-Second Reels) ----------------
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 W, H = 540, 960
@@ -42,7 +40,7 @@ FPS = 30
 FRAME_MS = 1000.0 / FPS
 SPIN_DEG_PER_SEC = 42.0
 
-# ট্রানজিশন টাইমিং
+# Transition timing
 T_FADE_END = 0.90
 T_ARM_START = 0.55
 T_LIFT_END = 0.95
@@ -52,7 +50,7 @@ VU_PEAK_TARGET = 0.88
 VU_SWEEP_DUR = 1.20
 TRACK_LENGTH_SEC = 19.0
 
-# ভিনাইল রেকর্ড
+# Vinyl record
 CX_REC, CY_REC = 246, 596
 RX, RY = 225, 126
 RIM_DEPTH = 20
@@ -61,18 +59,18 @@ DISC_R = 252
 LABEL_R = 66
 CAM_DIST = 1050.0
 
-# টোনআর্ম
+# Tonearm
 PIVOT_X, PIVOT_Y = 456, 452
 STYLUS_LOCAL = (-54.0, 150.0)
 PARK_SWING_DEG = 38.0
 ARM_PATCH_SIZE = 400
 
-# ল্যাম্প ও কফি মগ
+# Lamp and coffee mug
 LAMP_CX, LAMP_CY, LAMP_R = 456, 364, 45
 MUG_X0, MUG_Y0 = 56, 768
 MUG_W, MUG_H = 54, 52
 
-# অ্যানালগ মিটার ও টাইমার ডেক
+# Analog meter and timer deck
 DECK_BOX = (142, 312, 374, 452)
 VU_BOX = (153, 320, 301, 388)
 DIAL_BOX = (310, 326, 366, 382)
@@ -83,7 +81,7 @@ TIMER_BOXES = [
 ]
 PROG_BAR = (153, 443, 365, 446)
 
-# উজ্জ্বলতা অনুযায়ী ঘন ASCII সংখ্যা ও চিহ্ন (কোনো স্বরবর্ণ নেই -> কোনো ইংরেজি শব্দ তৈরি হবে না!)
+# Dense ASCII numbers and symbols based on brightness (no vowels, so no English words can form!)
 ASCII_TIERS = (
     ".:;-~'`",
     ":;|!1/=+-<>",
@@ -100,7 +98,7 @@ RESAMPLE_BICUBIC = getattr(Image, "Resampling", Image).BICUBIC
 RESAMPLE_BILINEAR = getattr(Image, "Resampling", Image).BILINEAR
 
 
-# ---------------- সাহায্যকারী ফাংশন ----------------
+# ---------------- Helper functions ----------------
 def clamp(v, a=0.0, b=1.0):
     return a if v < a else (b if v > b else v)
 
@@ -251,11 +249,11 @@ def get_play_stylus_world():
     return PIVOT_X + STYLUS_LOCAL[0], PIVOT_Y + STYLUS_LOCAL[1]
 
 
-# ---------------- পুরো দৃশ্যের জন্য ঘন নীল ASCII-Shader ----------------
+# ---------------- Dense blue ASCII shader for the entire scene ----------------
 def apply_dense_ascii_shader(scene_rgb, f_grid, skip_boxes=()):
     """
-    স্ক্রিনশটের আসল স্ট্রাকচার অনুযায়ী পুরো দৃশ্যকে (দেয়াল, পর্দা, বুকশেলফ,
-    টেবিল, টব, ডেক, ল্যাম্পের বেস ও কফি মগ) ফাঁকাহীন ঘন 6x8 ASCII গ্রিডে রূপান্তর করে।
+    Converts the entire scene (wall, curtains, bookshelf,
+    table, planter, deck, lamp base, and coffee mug) into a seamless dense 6x8 ASCII grid, matching the original screenshot layout.
     """
     cw, ch_h = 6, 8
     glyphs = {}
@@ -264,7 +262,7 @@ def apply_dense_ascii_shader(scene_rgb, f_grid, skip_boxes=()):
         draw_centered_text(ImageDraw.Draw(m), cw / 2.0, ch_h / 2.0 - 0.3, ch, f_grid, 255)
         glyphs[ch] = m
 
-    # মূল দৃশ্যকে গাঢ় বেস হিসেবে রেখে তার ওপর উজ্জ্বল ছোট সংখ্যা/চিহ্ন বসানো
+    # Keep the original scene as a dark base and overlay bright small numbers/symbols
     out = scene_rgb.point(lambda v: int(v * 0.40))
     sp = scene_rgb.load()
 
@@ -298,7 +296,7 @@ def apply_dense_ascii_shader(scene_rgb, f_grid, skip_boxes=()):
             boost = (1.76 if tier >= 2 else 1.62) * random.uniform(0.84, 1.18) * bot_fade
             spark = 1.45 if (tier >= 2 and random.random() < 0.055) else 1.0
 
-            # অন্ধকার জায়গাতেও গাঢ় নীল ঘন ASCII টেক্সচার স্পষ্ট রাখা
+            # Keep the dense dark-blue ASCII texture visible even in shadowed areas
             min_r = 10 if in_table else 8
             min_g = 22 if in_table else 18
             min_b = 46 if in_table else 38
@@ -310,7 +308,7 @@ def apply_dense_ascii_shader(scene_rgb, f_grid, skip_boxes=()):
     return out
 
 
-# ---------------- অ্যাম্বিয়েন্ট লাইফ ----------------
+# ---------------- Ambient life ----------------
 def build_lamp_breath_sprite():
     sz = 280
     rgb = Image.new("RGB", (sz, sz), (112, 218, 255))
@@ -447,7 +445,7 @@ def build_stylus_ripples(ew, eh, px0, py0, play_t, is_active):
     return ref.resize((ew, eh), RESAMPLE_BILINEAR)
 
 
-# ---------------- পুরো নীল দৃশ্য তৈরি -> ঘন ASCII-Shader প্রয়োগ ----------------
+# ---------------- Build the full blue scene -> apply dense ASCII shader ----------------
 def _paint_blue_spines(draw, x0, y0, x1, y1, dim=1.0):
     palettes = [
         (22, 42, 92),    # Midnight navy
@@ -485,7 +483,7 @@ def _paint_blue_spines(draw, x0, y0, x1, y1, dim=1.0):
             by = y0 + int((y1 - y0) * 0.82)
             draw.line([(bx + 1, by), (bx + sw - 1, by)], fill=(min(255, int(92 * dim)), min(255, int(172 * dim)), min(255, int(228 * dim))), width=2)
 
-        # তাকের ওপরে ও নিচের নরম ছায়া
+        # Soft shadows above and below the shelf
         for dy in range(10):
             s = (dy / 10.0)
             draw.line([(bx, y0 + dy), (bx + sw, y0 + dy)], fill=(int(6 * s), int(10 * s), int(20 * s)))
@@ -502,32 +500,32 @@ def _paint_blue_beam(draw, x0, y0, x1, y1, dim=1.0):
 
 
 def build_static_scene():
-    # ধাপ ১: পুরো নীল দৃশ্যটি রিচ আলো-ছায়াসহ রঙিনভাবে আঁকা
+    # Step 1: Draw the entire blue scene in color with rich lighting and shadows
     scene = Image.new("RGB", (W, H), (10, 18, 34))
     draw = ImageDraw.Draw(scene)
 
-    # বাম পাশের ঢেউখেলানো নীল পর্দা/দেয়াল (x = 0..108)
+    # Wavy blue curtain/wall on the left (x = 0..108)
     for x in range(108):
         fold = 0.50 + 0.50 * math.sin(x * 0.115 + 0.5)
         for y in range(0, 448, 4):
             v_f = 0.78 + 0.22 * (1.0 - y / 448.0)
             draw.line([(x, y), (x, y + 3)], fill=(int(24 * fold * v_f), int(54 * fold * v_f), int(112 * fold * v_f)))
 
-    # ২-তলা ফ্রেম করা নীল বুকশেলফ/ভিনাইল অ্যালকোভ (x = 108..540)
+    # Two-tier framed blue bookshelf/vinyl alcove (x = 108..540)
     _paint_blue_beam(draw, 108, 0, W, 24, dim=0.82)
     _paint_blue_spines(draw, 108, 24, W, 138, dim=0.82)
     _paint_blue_beam(draw, 108, 138, W, 162, dim=0.98)
     _paint_blue_spines(draw, 108, 162, W, 288, dim=1.12)
     _paint_blue_beam(draw, 108, 288, W, 316, dim=1.08)
 
-    # শেলফের নিচের নীল দেয়াল/ক্যাবিনেট (y = 316..448)
+    # Blue wall/cabinet below the shelf (y = 316..448)
     for y in range(316, 448):
         vy = (y - 316) / 132.0
         for x in range(W):
             fold = 0.76 + 0.24 * math.sin(x * 0.085)
             scene.putpixel((x, y), (int(20 * fold * (1.0 - 0.18 * vy)), int(40 * fold * (1.0 - 0.18 * vy)), int(78 * fold * (1.0 - 0.16 * vy))))
 
-    # পুরো পার্সপেক্টিভ নীল কাঠের টেবিল (y = 446..960)
+    # Full-perspective blue wooden table (y = 446..960)
     for y in range(446, H):
         t = (y - 446) / float(H - 446)
         fade = 1.0 - 0.34 * (t ** 1.15)
@@ -542,17 +540,17 @@ def build_static_scene():
         gy = 452 + int((k / 36.0) ** 1.2 * (H - 458))
         draw.line([(0, gy), (W, gy)], fill=(26, 54, 96), width=1)
 
-    # ল্যাম্পের বিস্তৃত নীল-সায়ান আলোর আভা (দেয়াল, বই এবং পুরো টেবিলজুড়ে!)
+    # Wide blue-cyan lamp glow across the wall, books, and entire table
     add_radial_glow(scene, LAMP_CX, LAMP_CY, 330, (66, 178, 245), strength=0.58, power=2.0)
     add_radial_glow(scene, LAMP_CX, LAMP_CY, 160, (148, 232, 255), strength=0.52, power=1.9)
     add_radial_glow(scene, CX_REC, CY_REC + RY + 18, 250, (52, 168, 238), strength=0.42, power=2.1)
     add_radial_glow(scene, 405, 765, 220, (44, 140, 212), strength=0.28, power=2.2)
 
-    # ডেকের বডি (নীল-স্টিল বেস — ASCII শেডারের ভেতর দিয়ে সুন্দর দেখাবে)
+    # Deck body (blue-steel base, designed to look good through the ASCII shader)
     dx0, dy0, dx1, dy1 = DECK_BOX
     draw.rounded_rectangle([dx0, dy0, dx1, dy1], radius=7, fill=(22, 38, 68), outline=(78, 134, 192), width=2)
 
-    # বাম পাশের টব ও সবুজ-টিল গাছ + গোলাপি-ম্যাজেন্টা ফুল
+    # Planter and green-teal plant with pink-magenta flowers on the left
     stems = [
         [(56, 370), (30, 326), (6, 286)], [(60, 370), (38, 322), (20, 280)],
         [(64, 370), (46, 316), (36, 268)], [(68, 370), (56, 312), (48, 264)],
@@ -578,7 +576,7 @@ def build_static_scene():
         add_radial_glow(scene, fx, fy, 18, (250, 66, 144), strength=0.65, power=2.0)
         draw.ellipse([fx - 6, fy - 6, fx + 6, fy + 6], fill=(248, 86, 156))
 
-    # সিরামিক নীল টব
+    # Blue ceramic planter
     for py in range(368, 442):
         t = (py - 368) / 74.0
         lx, rx = int(30 + 10 * t), int(112 - 10 * t)
@@ -587,20 +585,20 @@ def build_static_scene():
             scene.putpixel((px, py), (min(255, int(46 * shade)), min(255, int(74 * shade)), min(255, int(138 * shade))))
     draw.ellipse([28, 360, 114, 378], fill=(16, 24, 44), outline=(88, 134, 194), width=2)
 
-    # কফি মগ (নীল সিরামিক শেডিং — ASCII শেডারে ফুটে উঠবে)
+    # Coffee mug (blue ceramic shading that stands out through the ASCII shader)
     draw.arc([MUG_X0 - 16, MUG_Y0 + 10, MUG_X0 + 12, MUG_Y0 + 42], start=88, end=272, fill=(84, 146, 206), width=6)
     for x in range(MUG_X0, MUG_X0 + MUG_W):
         shade = 0.46 + 0.82 * (((x - MUG_X0) / float(MUG_W)) ** 1.35)
         draw.line([(x, MUG_Y0 + 2), (x, MUG_Y0 + MUG_H)], fill=(int(42 * shade), int(76 * shade), int(128 * shade)), width=1)
     draw.ellipse([MUG_X0, MUG_Y0 - 5, MUG_X0 + MUG_W, MUG_Y0 + 9], fill=(18, 22, 38), outline=(124, 198, 242), width=2)
 
-    # ল্যাম্পের অবসিডিয়ান-নীল বেস
+    # Obsidian-blue lamp base
     draw.polygon([(388, 430), (522, 430), (532, 444), (382, 444)], fill=(36, 62, 102))
     draw.rectangle([384, 442, 528, 458], fill=(22, 38, 66))
     draw.polygon([(402, 408), (510, 408), (518, 430), (394, 430)], fill=(54, 96, 152))
     draw.rectangle([394, 424, 518, 434], fill=(24, 44, 74))
 
-    # ধাপ ২: পুরো দৃশ্যটির ওপর (টেবিল, বুকশেলফ, দেয়াল, টব, ডেক, মগ!) ফাঁকাহীন ঘন 6x8 ASCII-Shader প্রয়োগ
+    # Step 2: Apply a seamless dense 6x8 ASCII shader over the entire scene (table, bookshelf, wall, planter, deck, and mug)
     f_grid = load_mono_font(8, bold=True)
     f_tiny = load_mono_font(9, bold=False)
     f_small = load_mono_font(10, bold=True)
@@ -616,13 +614,13 @@ def build_static_scene():
     ]
     bg = apply_dense_ascii_shader(scene, f_grid, skip_boxes=skip_boxes)
 
-    # পুরো ASCII-শেডেড দৃশ্যে নরম CRT গ্লো (একবার স্টার্টআপে -> 0 FPS খরচ!)
+    # Soft CRT glow over the entire ASCII-shaded scene (applied once at startup -> zero FPS cost)
     bloom = bg.filter(ImageFilter.GaussianBlur(radius=1.7)).point(lambda p: int(p * 0.24))
     bg = ImageChops.add(bg, bloom)
     draw = ImageDraw.Draw(bg)
 
-    # ধাপ ৩: মূল পরিষ্কার হার্ডওয়্যার ও ফোকাল হাইলাইটস বসানো
-    # ফুলের উজ্জ্বল টিপস (ASCII গাছের ওপর ঝলমলে ম্যাজেন্টা ছোঁয়া)
+    # Step 3: Add clean hardware details and focal highlights
+    # Bright flower tips (shimmering magenta accents over the ASCII plant)
     for fx, fy in flower_tips:
         for k in range(5):
             ang = k * math.tau / 5.0
@@ -630,11 +628,11 @@ def build_static_scene():
                           fx + math.cos(ang) * 3.8 + 2.3, fy + math.sin(ang) * 3.4 + 2.3], fill=(248, 80, 150))
         draw.ellipse([fx - 2.0, fy - 2.0, fx + 2.0, fy + 2.0], fill=(255, 224, 240))
 
-    # কফি মগের পরিষ্কার রিম ও ভেতরের কফি
+    # Clean rim of the coffee mug and coffee inside
     draw.ellipse([MUG_X0, MUG_Y0 - 5, MUG_X0 + MUG_W, MUG_Y0 + 9], fill=(14, 16, 26), outline=(126, 202, 242), width=2)
     draw.arc([MUG_X0 + 6, MUG_Y0 - 2, MUG_X0 + MUG_W - 6, MUG_Y0 + 6], start=205, end=330, fill=(154, 222, 248), width=1)
 
-    # টেবিলে ঝরে পড়া ৩টি সূক্ষ্ম ম্যাজেন্টা পাপড়ি
+    # Three delicate magenta petals scattered on the table
     for px_f, py_f, ang_f in ((136, 796, 22), (160, 822, -36), (436, 756, 18)):
         add_radial_glow(bg, px_f, py_f, 11, (248, 66, 138), strength=0.30, power=2.0)
         p_ov = Image.new("RGBA", (24, 24), (0, 0, 0, 0))
@@ -643,7 +641,7 @@ def build_static_scene():
         pd.ellipse([9, 10, 16, 13], fill=(255, 168, 206, 220))
         paste_rgba_clipped(bg, p_ov.rotate(ang_f, resample=RESAMPLE_BICUBIC), px_f - 12, py_f - 12)
 
-    # ডেক বেজেল বর্ডার, স্ক্রু, ৩টি OLED টাইমার ফ্রেম ও প্রোগ্রেস ট্র্যাক
+    # Deck bezel border, screws, three OLED timer frames, and progress track
     draw.rounded_rectangle([dx0, dy0, dx1, dy1], radius=7, outline=(82, 138, 192), width=2)
     for sx, sy in ((dx0 + 6, dy0 + 6), (dx1 - 6, dy0 + 6), (dx0 + 6, dy1 - 6), (dx1 - 6, dy1 - 6)):
         draw.ellipse([sx - 2, sy - 2, sx + 2, sy + 2], fill=(44, 66, 98), outline=(126, 178, 224))
@@ -653,7 +651,7 @@ def build_static_scene():
         draw_centered_text(draw, (tx0 + tx1) / 2, ty0 + 9, label, f_lbl, (132, 198, 236))
     draw.rectangle(list(PROG_BAR), fill=(16, 28, 48))
 
-    # আর্কটিক পার্ল গ্লোব ল্যাম্প (স্মুথ ৩D বল + হালকা চারপাশের গ্লো)
+    # Arctic pearl globe lamp (smooth 3D sphere with a subtle surrounding glow)
     add_radial_glow(bg, LAMP_CX, LAMP_CY, 104, (118, 222, 255), strength=0.38, power=2.2)
     sphere = Image.new("RGBA", (LAMP_R * 2 + 4, LAMP_R * 2 + 4), (0, 0, 0, 0))
     sp = sphere.load()
@@ -678,7 +676,7 @@ def build_static_scene():
                 )
     bg.paste(sphere, (LAMP_CX - LAMP_R - 2, LAMP_CY - LAMP_R - 2), sphere)
 
-    # প্ল্যাটারের সামনের পুরু কিনারা + ২ সারির ঘন সায়ান ASCII স্ট্রোব সংখ্যা/চিহ্ন
+    # Thick front edge of the platter + two rows of dense cyan ASCII strobe numbers/symbols
     rim_top = [(CX_REC + RX * math.cos(math.pi * i / 90.0), CY_REC + RY * math.sin(math.pi * i / 90.0)) for i in range(91)]
     rim_bot = [(x, y + RIM_DEPTH) for x, y in rim_top]
     draw.polygon(rim_top + rim_bot[::-1], fill=(6, 10, 18))
@@ -691,12 +689,12 @@ def build_static_scene():
             draw.text((CX_REC + RX * math.cos(th) - 3, CY_REC + RY * math.sin(th) + row_dy),
                       random.choice("0123456789=|*+:-~#"), font=f_tiny, fill=(int(78 * gk), int(226 * gk), int(255 * gk)))
 
-    # "33" RPM বাটন
+    # "33" RPM button
     add_radial_glow(bg, 44, 710, 26, (72, 212, 255), strength=0.34, power=2.0)
     draw.ellipse([28, 694, 60, 726], fill=(10, 18, 30), outline=(92, 192, 240), width=2)
     draw_centered_text(draw, 44, 710, "33", f_small, (168, 242, 255))
 
-    # টোনআর্মের পিভট পেডেস্টাল ও বাইরের আর্মরেস্ট ক্রেডল
+    # Tonearm pivot pedestal and outer armrest cradle
     add_radial_glow(bg, PIVOT_X, PIVOT_Y, 40, (84, 196, 255), strength=0.26, power=2.1)
     draw.ellipse([PIVOT_X - 22, PIVOT_Y - 20, PIVOT_X + 22, PIVOT_Y + 22], fill=(16, 26, 42), outline=(96, 160, 208), width=2)
     draw.ellipse([PIVOT_X - 16, PIVOT_Y - 14, PIVOT_X + 16, PIVOT_Y + 16], fill=(22, 36, 56), outline=(148, 218, 250), width=1)
@@ -708,7 +706,7 @@ def build_static_scene():
     draw.line([(rx_i, ry_i + 2), (rx_i, ry_i + 16)], fill=(126, 194, 232), width=3)
     draw.arc([rx_i - 8, ry_i - 5, rx_i + 8, ry_i + 8], start=10, end=170, fill=(182, 236, 255), width=2)
 
-    # হালকা সিনেমাটিক ভিনিয়েট (টেবিলের নিচের নীল ASCII টেক্সচার জীবন্ত রেখে!)
+    # Subtle cinematic vignette (keeping the blue ASCII texture beneath the table alive)
     v_small = Image.new("L", (W // 4, H // 4), 255)
     vp = v_small.load()
     for y in range(H // 4):
@@ -719,7 +717,7 @@ def build_static_scene():
     return ImageChops.multiply(bg, v_small.resize((W, H), RESAMPLE_BILINEAR).convert("RGB"))
 
 
-# ---------------- অ্যানালগ VU মিটার ও গোল সেকেন্ডস ডায়াল ----------------
+# ---------------- Analog VU meter and circular seconds dial ----------------
 def build_vu_meter_base():
     vx0, vy0, vx1, vy1 = VU_BOX
     vw, vh = vx1 - vx0, vy1 - vy0
@@ -789,7 +787,7 @@ def build_analog_dial_base():
     return img.resize((dw, dh), RESAMPLE_LANCZOS), (cx, cy, rad)
 
 
-# ---------------- ঘন ফাঁকাহীন ASCII ভিনাইল ডিস্ক ----------------
+# ---------------- Dense seamless ASCII vinyl disc ----------------
 def build_vinyl_texture():
     sz = DISC_TEX_SIZE
     cx = cy = sz / 2.0
@@ -836,7 +834,7 @@ def build_vinyl_texture():
     def stamp_char(ch, px, py, deg, color):
         disc.paste(color, (int(round(px - cell / 2)), int(round(py - cell / 2))), get_glyph(ch, deg))
 
-    # ফাঁকাহীন ঘন কনসেন্ট্রিক নীল-সিলভার ASCII সংখ্যা ও চিহ্ন
+    # Seamless dense concentric blue-silver ASCII numbers and symbols
     r = LABEL_R + 7.5
     while r < DISC_R - 6.0:
         n_ch = max(20, int((math.tau * r) / 5.4))
@@ -850,7 +848,7 @@ def build_vinyl_texture():
                        (int(lum * 0.80), int(lum * 0.94), min(255, int(lum * 1.10))))
         r += 7.2
 
-    # লেবেলের ভেতরে ঘন সূক্ষ্ম ASCII সংখ্যা
+    # Dense fine ASCII numbers inside the label
     for lr_i in (20, 32, 44, 56):
         n_ch = max(12, int((math.tau * lr_i) / 5.4))
         step, offset = math.tau / n_ch, random.random() * math.tau
@@ -899,7 +897,7 @@ def build_platter_lighting_and_mask():
     return disc_mask, sheen, gloss
 
 
-# ---------------- 3D ব্রাশড-সায়ান ও হোলোগ্রাফিক টোনআর্ম ----------------
+# ---------------- 3D brushed-cyan and holographic tonearm ----------------
 def build_tonearm_sprites():
     sz, ss = ARM_PATCH_SIZE, 2
     cx = cy = (sz * ss) / 2.0
@@ -964,7 +962,7 @@ def build_tonearm_sprites():
     return arm_rgba, shadow_rgba
 
 
-# ---------------- লাইভ অ্যানিমেশন + 21s 1080x1920 Reels এক্সপোর্ট ----------------
+# ---------------- Live animation + 21s 1080x1920 Reels export ----------------
 class TurntableApp:
     def __init__(self, root):
         self.root = root
@@ -1273,7 +1271,7 @@ class TurntableApp:
             import numpy as np
         except ImportError:
             self.set_status('Run: pip install "imageio[ffmpeg]" (saving GIF...)')
-            print('\n[!] 21 সেকেন্ডের MP4 এক্সপোর্টের জন্য একবার চালাও:  pip install "imageio[ffmpeg]"')
+            print('\n[!] Run once to enable 21-second MP4 export:  pip install "imageio[ffmpeg]"')
             self.root.update()
             self.save_gif()
             return
